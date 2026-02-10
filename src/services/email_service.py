@@ -985,3 +985,129 @@ GEPE Sport - Indumentaria deportiva
     except Exception as e:
         logger.error(f"Error al enviar email de confirmación: {str(e)}", exc_info=True)
         return False
+
+
+async def send_wholesaler_welcome_email(
+    email: str,
+    club_name: str,
+    password: str,
+    login_url: str = "https://gepesport.com/login",
+) -> bool:
+    """
+    Envía email de bienvenida al nuevo mayorista con sus credenciales.
+    
+    Args:
+        email: Email del mayorista
+        club_name: Nombre del club
+        password: Contraseña temporal generada
+        login_url: URL de login
+        
+    Returns:
+        bool: True si se envió correctamente
+    """
+    if not _is_email_service_configured():
+        logger.warning("Servicio de email no configurado, no se enviará email de bienvenida mayorista")
+        return False
+
+    try:
+        resend.api_key = _get_resend_api_key()
+
+        html_content = f"""
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        </head>
+        <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
+            <div style="background: linear-gradient(135deg, #1e293b 0%, #334155 100%); padding: 30px; border-radius: 12px 12px 0 0; text-align: center;">
+                <h1 style="color: white; margin: 0; font-size: 24px;">Bienvenido a GEPE Sport 🤝</h1>
+                <p style="color: #94a3b8; margin: 8px 0 0 0; font-size: 14px;">Portal Mayorista</p>
+            </div>
+            
+            <div style="background: #ffffff; padding: 30px; border: 1px solid #e5e7eb; border-top: none; border-radius: 0 0 12px 12px;">
+                <p style="font-size: 16px;">Hola <strong>{club_name}</strong>,</p>
+                
+                <p>Tu cuenta mayorista en GEPE Sport ha sido creada exitosamente. A continuación encontrarás tus credenciales de acceso:</p>
+                
+                <div style="background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 8px; padding: 20px; margin: 20px 0;">
+                    <h3 style="margin-top: 0; color: #0369a1; font-size: 14px; text-transform: uppercase; letter-spacing: 0.05em;">Tus credenciales</h3>
+                    <table style="width: 100%;">
+                        <tr>
+                            <td style="padding: 6px 0; color: #6b7280; font-size: 14px;">Email:</td>
+                            <td style="padding: 6px 0; font-weight: bold;">{email}</td>
+                        </tr>
+                        <tr>
+                            <td style="padding: 6px 0; color: #6b7280; font-size: 14px;">Contraseña:</td>
+                            <td style="padding: 6px 0; font-weight: bold; font-family: monospace; background: #f1f5f9; padding: 4px 8px; border-radius: 4px;">{password}</td>
+                        </tr>
+                    </table>
+                </div>
+                
+                <div style="text-align: center; margin: 24px 0;">
+                    <a href="{login_url}" style="display: inline-block; background: #1e293b; color: white; padding: 14px 32px; text-decoration: none; border-radius: 8px; font-weight: bold; font-size: 16px;">Iniciar sesión</a>
+                </div>
+                
+                <div style="background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; padding: 16px; margin: 20px 0;">
+                    <p style="margin: 0; font-size: 13px; color: #92400e;">
+                        <strong>⚠️ Importante:</strong> Te recomendamos cambiar tu contraseña temporal después del primer inicio de sesión.
+                    </p>
+                </div>
+                
+                <hr style="border: none; border-top: 1px solid #e5e7eb; margin: 20px 0;">
+                
+                <p style="font-size: 12px; color: #9ca3af; text-align: center;">
+                    ¿Tenés alguna pregunta? Respondé a este correo o contactanos por WhatsApp.
+                </p>
+            </div>
+            
+            <p style="text-align: center; font-size: 12px; color: #9ca3af; margin-top: 20px;">
+                © 2025 GEPE Sport - Indumentaria deportiva
+            </p>
+        </body>
+        </html>
+        """
+
+        text_content = f"""
+Bienvenido a GEPE Sport - Portal Mayorista
+
+Hola {club_name},
+
+Tu cuenta mayorista en GEPE Sport ha sido creada exitosamente.
+
+Tus credenciales:
+  Email: {email}
+  Contraseña: {password}
+
+Iniciá sesión en: {login_url}
+
+⚠️ Te recomendamos cambiar tu contraseña temporal después del primer inicio de sesión.
+
+¿Tenés alguna pregunta? Respondé a este correo o contactanos por WhatsApp.
+
+---
+GEPE Sport - Indumentaria deportiva
+        """
+
+        from_email = os.getenv("RESEND_FROM_EMAIL", "GEPE <notificaciones@gepesport.com>")
+
+        params = {
+            "from": from_email,
+            "to": [email],
+            "subject": "Tu cuenta mayorista en GEPE Sport",
+            "html": html_content,
+            "text": text_content,
+        }
+
+        reply_to = _get_default_reply_to()
+        if reply_to:
+            params["reply_to"] = [reply_to]
+
+        response = resend.Emails.send(params)
+
+        logger.info(f"✅ Email de bienvenida mayorista enviado a {email} (club: {club_name}), ID: {response.get('id', 'N/A')}")
+        return True
+
+    except Exception as e:
+        logger.error(f"Error al enviar email de bienvenida mayorista: {str(e)}", exc_info=True)
+        return False

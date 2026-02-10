@@ -10,6 +10,8 @@ from .promo_banner import PromoBanner
 from .promo_banner_settings import PromoBannerSettings
 from .newsletter_subscriber import NewsletterSubscriber
 from .unique_visit import UniqueVisit
+from .wholesaler_profile import WholesalerProfile
+from .wholesale_order import WholesaleOrder, WholesaleOrderItem
 
 __all__ = [
     "User",
@@ -26,5 +28,8 @@ __all__ = [
     "PromoBannerSettings",
     "NewsletterSubscriber",
     "UniqueVisit",
+    "WholesalerProfile",
+    "WholesaleOrder",
+    "WholesaleOrderItem",
 ]
 
